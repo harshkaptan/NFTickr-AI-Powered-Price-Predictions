@@ -4,9 +4,8 @@ import NFTImageAnalyzer from './components/NFTImageAnalyzer';
 import PricePrediction from './components/PricePrediction';
 import LivePriceDashboard from './components/LivePriceDashboard';
 import Charts from './components/Charts';
-import TelegramBot from './components/TelegramBot';
 import { MLPredictionEngine, generateMockHistoricalData } from './services/mlModels';
-import { BarChart3, MessageSquare, Upload, Activity, TrendingUp } from 'lucide-react';
+import { BarChart3, Upload, Activity, TrendingUp } from 'lucide-react';
 
 interface NFTData {
   name: string;
@@ -40,7 +39,7 @@ interface NFTData {
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState<'analyze' | 'dashboard' | 'charts' | 'telegram' | 'predictions'>('analyze');
+  const [activeTab, setActiveTab] = useState<'analyze' | 'dashboard' | 'charts' | 'predictions'>('analyze');
   const [nftData, setNftData] = useState<NFTData | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
@@ -114,7 +113,6 @@ function App() {
     { id: 'analyze', label: 'Analyze NFT', icon: Upload },
     { id: 'dashboard', label: 'Live Dashboard', icon: Activity },
     { id: 'charts', label: 'Charts & Analytics', icon: TrendingUp },
-    { id: 'telegram', label: 'Telegram Bot', icon: MessageSquare },
     { id: 'predictions', label: 'Price Predictions', icon: BarChart3 }
   ];
 
@@ -164,10 +162,6 @@ function App() {
               modelComparison={nftData.modelComparison || []}
             />
           </div>
-        )}
-        
-        {activeTab === 'telegram' && (
-          <TelegramBot />
         )}
         
         {activeTab === 'predictions' && nftData && (

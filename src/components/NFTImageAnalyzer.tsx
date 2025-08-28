@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Upload, Link, Search, Image, Loader2, CheckCircle, AlertCircle, ExternalLink } from 'lucide-react';
+import { Link, Search, ExternalLink, Loader2, CheckCircle, AlertCircle, Copy, ChevronDown } from 'lucide-react';
 import OpenSeaAPI from '../services/openSeaAPI';
-import { API_CONFIG } from '../config/api';
+import { API_CONFIG, POPULAR_COLLECTIONS } from '../config/api';
 
 interface NFTImageAnalyzerProps {
   onNFTDetected: (nftInfo: {
@@ -17,54 +17,69 @@ interface NFTImageAnalyzerProps {
 }
 
 const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) => {
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [nftUrl, setNftUrl] = useState('');
   const [contractAddress, setContractAddress] = useState('');
   const [tokenId, setTokenId] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'upload' | 'url' | 'address'>('upload');
+  const [activeTab, setActiveTab] = useState<'url' | 'address' | 'coming-soon'>('url');
+  const [showUrlSuggestions, setShowUrlSuggestions] = useState(false);
+  const [showContractSuggestions, setShowContractSuggestions] = useState(false);
 
   const openSeaAPI = new OpenSeaAPI(API_CONFIG.openSea.apiKey);
 
-  const handleImageUpload = (file: File) => {
-    if (file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setUploadedImage(e.target?.result as string);
-        setError(null);
-        // Simulate image analysis by showing a demo NFT
-        setTimeout(() => {
-          const demoNFT = {
-            name: "Bored Ape Yacht Club #1234",
-            collection: "Bored Ape Yacht Club",
-            contractAddress: "0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d",
-            tokenId: "1234",
-            image: "https://images.pexels.com/photos/8566473/pexels-photo-8566473.jpeg?auto=compress&cs=tinysrgb&w=400",
-            opensea_url: "https://opensea.io/assets/ethereum/0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d/1234",
-            description: "Demo NFT for image analysis",
-            traits: [
-              { trait_type: "Background", value: "Blue" },
-              { trait_type: "Fur", value: "Brown" },
-              { trait_type: "Eyes", value: "Bored" },
-              { trait_type: "Mouth", value: "Grin" }
-            ],
-            collection_slug: "boredapeyachtclub",
-            floor_price: 45.2
-          };
-          setAnalysisResult(demoNFT);
-          onNFTDetected(demoNFT);
-        }, 2000);
-      };
-      reader.readAsDataURL(file);
-    } else {
-      setError('Please upload a valid image file.');
+  // Popular NFT URL examples
+  const popularUrls = [
+    {
+      name: 'CryptoPunks #7804',
+      url: 'https://opensea.io/assets/ethereum/0xb47e3cd837ddf8e4c57f05d70ab865de6e193bbb/7804',
+      collection: 'CryptoPunks'
+    },
+    {
+      name: 'Bored Ape #1234',
+      url: 'https://opensea.io/assets/ethereum/0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d/1234',
+      collection: 'Bored Ape Yacht Club'
+    },
+    {
+      name: 'Azuki #40',
+      url: 'https://opensea.io/assets/ethereum/0xed5af388653567af2f388e6224dc7c4b3241c544/40',
+      collection: 'Azuki'
+    },
+    {
+      name: 'Mutant Ape #15',
+      url: 'https://opensea.io/assets/ethereum/0x60e4d786628fea6478f785a6d7e704777c86a7c6/15',
+      collection: 'Mutant Ape Yacht Club'
     }
-  };
+  ];
 
-  const analyzeFromUrl = async () => {
-    if (!nftUrl.trim()) {
+  // Contract address examples
+  const contractExamples = [
+    {
+      name: 'CryptoPunks',
+      address: '0xb47e3cd837dDF8e4c57F05d70Ab865de6e193BBB',
+      tokenId: '7804'
+    },
+    {
+      name: 'Bored Ape Yacht Club',
+      address: '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D',
+      tokenId: '1234'
+    },
+    {
+      name: 'Azuki',
+      address: '0xED5AF388653567Af2F388E6224dC7C4b3241C544',
+      tokenId: '40'
+    },
+    {
+      name: 'Mutant Ape Yacht Club',
+      address: '0x60e4d786628fea6478f785a6d7e704777c86a7c6',
+      tokenId: '15'
+    }
+  ];
+
+  const analyzeFromUrl = async (urlToAnalyze?: string) => {
+    const targetUrl = urlToAnalyze || nftUrl;
+    if (!targetUrl.trim()) {
       setError('Please enter a valid OpenSea URL.');
       return;
     }
@@ -72,16 +87,16 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
     setIsAnalyzing(true);
     setError(null);
     setAnalysisResult(null);
+    setShowUrlSuggestions(false);
 
     try {
       // Parse OpenSea URL to extract contract and token ID
-      const { contractAddress, tokenId } = await openSeaAPI.parseOpenSeaURL(nftUrl);
+      const { contractAddress, tokenId } = await openSeaAPI.parseOpenSeaURL(targetUrl);
       
       // Fetch NFT data from OpenSea
       const nftData = await openSeaAPI.getNFTByContractAndToken(contractAddress, tokenId);
       const formattedData = openSeaAPI.formatNFTData(nftData);
       
-
       const result = {
         ...formattedData,
         traits: formattedData.traits || []
@@ -97,8 +112,11 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
     }
   };
 
-  const analyzeFromAddress = async () => {
-    if (!contractAddress.trim() || !tokenId.trim()) {
+  const analyzeFromAddress = async (addressToUse?: string, tokenToUse?: string) => {
+    const targetAddress = addressToUse || contractAddress;
+    const targetToken = tokenToUse || tokenId;
+    
+    if (!targetAddress.trim() || !targetToken.trim()) {
       setError('Please enter both contract address and token ID.');
       return;
     }
@@ -106,13 +124,13 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
     setIsAnalyzing(true);
     setError(null);
     setAnalysisResult(null);
+    setShowContractSuggestions(false);
 
     try {
       // Fetch NFT data from OpenSea
-      const nftData = await openSeaAPI.getNFTByContractAndToken(contractAddress, tokenId);
+      const nftData = await openSeaAPI.getNFTByContractAndToken(targetAddress, targetToken);
       const formattedData = openSeaAPI.formatNFTData(nftData);
       
-
       const result = {
         ...formattedData,
         traits: formattedData.traits || []
@@ -128,14 +146,31 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
     }
   };
 
+  const handleUrlSuggestionClick = (url: string) => {
+    setNftUrl(url);
+    setShowUrlSuggestions(false);
+    analyzeFromUrl(url);
+  };
+
+  const handleContractExampleClick = (address: string, token: string) => {
+    setContractAddress(address);
+    setTokenId(token);
+    setShowContractSuggestions(false);
+    analyzeFromAddress(address, token);
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+  };
+
   const clearError = () => {
     setError(null);
   };
 
   const tabs = [
-    { id: 'upload', label: 'Upload Image', icon: Upload },
     { id: 'url', label: 'NFT URL', icon: Link },
-    { id: 'address', label: 'Contract Address', icon: Search }
+    { id: 'address', label: 'Contract Address', icon: Search },
+    { id: 'coming-soon', label: 'Image Analysis', icon: Search }
   ];
 
   return (
@@ -150,6 +185,8 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
                 setActiveTab(id as any);
                 setError(null);
                 setAnalysisResult(null);
+                setShowUrlSuggestions(false);
+                setShowContractSuggestions(false);
               }}
               className={`flex-1 flex items-center justify-center space-x-2 px-6 py-4 transition-all duration-200 ${
                 activeTab === id
@@ -183,67 +220,61 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
           </div>
         )}
 
-        {/* Upload Image Tab */}
-        {activeTab === 'upload' && (
-          <div className="space-y-6">
-            <div
-              className="border-2 border-dashed border-opensea-300 rounded-2xl p-12 text-center hover:border-nft-primary transition-colors cursor-pointer"
-              onClick={() => document.getElementById('file-upload')?.click()}
-            >
-              <input
-                id="file-upload"
-                type="file"
-                accept="image/*"
-                onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0])}
-                className="hidden"
-              />
-              
-              {uploadedImage ? (
-                <div className="space-y-4">
-                  <img 
-                    src={uploadedImage} 
-                    alt="Uploaded NFT"
-                    className="mx-auto h-40 w-40 object-cover rounded-2xl neu-shadow"
-                  />
-                  <p className="text-lg font-semibold text-opensea-800">NFT Image Uploaded</p>
-                  <p className="text-sm text-opensea-600">Image analysis feature coming soon!</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="mx-auto h-16 w-16 bg-gradient-to-br from-nft-primary to-nft-accent rounded-2xl flex items-center justify-center">
-                    <Image className="h-8 w-8 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-opensea-800 mb-2">Upload NFT Image</h3>
-                    <p className="text-opensea-600">Click to browse or drag and drop your NFT image</p>
-                    <p className="text-sm text-opensea-500 mt-2">AI will analyze your NFT image and provide predictions</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* NFT URL Tab */}
         {activeTab === 'url' && (
           <div className="space-y-6">
-            <div>
+            <div className="relative">
               <label className="block text-sm font-semibold text-opensea-800 mb-2">
                 OpenSea NFT URL
               </label>
-              <input
-                type="url"
-                value={nftUrl}
-                onChange={(e) => setNftUrl(e.target.value)}
-                placeholder="https://opensea.io/assets/ethereum/0x.../1234"
-                className="w-full px-4 py-3 border-2 border-opensea-200 rounded-xl focus:ring-2 focus:ring-nft-primary focus:border-nft-primary transition-all"
-              />
+              <div className="relative">
+                <input
+                  type="url"
+                  value={nftUrl}
+                  onChange={(e) => setNftUrl(e.target.value)}
+                  onFocus={() => setShowUrlSuggestions(true)}
+                  placeholder="https://opensea.io/assets/ethereum/0x.../1234"
+                  className="w-full px-4 py-3 pr-12 border-2 border-opensea-200 rounded-xl focus:ring-2 focus:ring-nft-primary focus:border-nft-primary transition-all"
+                />
+                <button
+                  onClick={() => setShowUrlSuggestions(!showUrlSuggestions)}
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-opensea-500 hover:text-opensea-700"
+                >
+                  <ChevronDown className="h-5 w-5" />
+                </button>
+              </div>
+              
+              {/* URL Suggestions Dropdown */}
+              {showUrlSuggestions && (
+                <div className="absolute z-10 w-full mt-2 bg-white border border-opensea-200 rounded-xl shadow-lg max-h-64 overflow-y-auto">
+                  <div className="p-3 border-b border-opensea-100">
+                    <h4 className="font-semibold text-opensea-800 text-sm">Popular NFT Examples</h4>
+                  </div>
+                  {popularUrls.map((item, index) => (
+                    <button
+                      key={index}
+                      onClick={() => handleUrlSuggestionClick(item.url)}
+                      className="w-full text-left px-4 py-3 hover:bg-opensea-50 transition-colors border-b border-opensea-50 last:border-b-0"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-semibold text-opensea-800">{item.name}</p>
+                          <p className="text-sm text-opensea-500">{item.collection}</p>
+                        </div>
+                        <ExternalLink className="h-4 w-4 text-opensea-400" />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+              
               <p className="text-xs text-opensea-500 mt-2">
-                Example: https://opensea.io/assets/ethereum/0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d/1234
+                Click the dropdown to see popular NFT examples or paste your own OpenSea URL
               </p>
             </div>
+            
             <button
-              onClick={analyzeFromUrl}
+              onClick={() => analyzeFromUrl()}
               disabled={isAnalyzing || !nftUrl.trim()}
               className="w-full bg-gradient-to-r from-nft-primary to-nft-secondary text-white py-3 px-6 rounded-xl font-semibold hover:shadow-glow transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -263,17 +294,26 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
         {activeTab === 'address' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
+              <div className="relative">
                 <label className="block text-sm font-semibold text-opensea-800 mb-2">
                   Contract Address
                 </label>
-                <input
-                  type="text"
-                  value={contractAddress}
-                  onChange={(e) => setContractAddress(e.target.value)}
-                  placeholder="0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d"
-                  className="w-full px-4 py-3 border-2 border-opensea-200 rounded-xl focus:ring-2 focus:ring-nft-primary focus:border-nft-primary transition-all"
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={contractAddress}
+                    onChange={(e) => setContractAddress(e.target.value)}
+                    onFocus={() => setShowContractSuggestions(true)}
+                    placeholder="0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d"
+                    className="w-full px-4 py-3 pr-12 border-2 border-opensea-200 rounded-xl focus:ring-2 focus:ring-nft-primary focus:border-nft-primary transition-all font-mono text-sm"
+                  />
+                  <button
+                    onClick={() => setShowContractSuggestions(!showContractSuggestions)}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-opensea-500 hover:text-opensea-700"
+                  >
+                    <ChevronDown className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
               <div>
                 <label className="block text-sm font-semibold text-opensea-800 mb-2">
@@ -288,8 +328,47 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
                 />
               </div>
             </div>
+
+            {/* Contract Examples Dropdown */}
+            {showContractSuggestions && (
+              <div className="bg-white border border-opensea-200 rounded-xl shadow-lg">
+                <div className="p-3 border-b border-opensea-100">
+                  <h4 className="font-semibold text-opensea-800 text-sm">Popular Contract Examples</h4>
+                </div>
+                {contractExamples.map((item, index) => (
+                  <div key={index} className="p-4 hover:bg-opensea-50 transition-colors border-b border-opensea-50 last:border-b-0">
+                    <div className="flex items-center justify-between mb-2">
+                      <h5 className="font-semibold text-opensea-800">{item.name}</h5>
+                      <button
+                        onClick={() => handleContractExampleClick(item.address, item.tokenId)}
+                        className="bg-nft-primary text-white px-3 py-1 rounded-lg text-sm font-semibold hover:bg-nft-secondary transition-colors"
+                      >
+                        Use Example
+                      </button>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center space-x-2">
+                        <span className="text-xs font-semibold text-opensea-600">Contract:</span>
+                        <code className="text-xs font-mono text-opensea-700 bg-opensea-100 px-2 py-1 rounded">{item.address}</code>
+                        <button
+                          onClick={() => copyToClipboard(item.address)}
+                          className="text-opensea-500 hover:text-opensea-700"
+                        >
+                          <Copy className="h-3 w-3" />
+                        </button>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-xs font-semibold text-opensea-600">Token ID:</span>
+                        <code className="text-xs font-mono text-opensea-700 bg-opensea-100 px-2 py-1 rounded">{item.tokenId}</code>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <button
-              onClick={analyzeFromAddress}
+              onClick={() => analyzeFromAddress()}
               disabled={isAnalyzing || !contractAddress.trim() || !tokenId.trim()}
               className="w-full bg-gradient-to-r from-nft-primary to-nft-secondary text-white py-3 px-6 rounded-xl font-semibold hover:shadow-glow transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -302,6 +381,38 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
                 'Fetch NFT Data'
               )}
             </button>
+          </div>
+        )}
+
+        {/* Coming Soon Tab */}
+        {activeTab === 'coming-soon' && (
+          <div className="text-center py-16">
+            <div className="float-animation mb-8">
+              <div className="mx-auto h-20 w-20 bg-gradient-to-br from-nft-primary to-nft-accent rounded-2xl flex items-center justify-center">
+                <Search className="h-10 w-10 text-white" />
+              </div>
+            </div>
+            <h3 className="text-2xl font-bold text-opensea-800 mb-4">Image Analysis Coming Soon</h3>
+            <p className="text-opensea-600 text-lg mb-8 max-w-md mx-auto">
+              AI-powered NFT image recognition and analysis features are currently in development.
+            </p>
+            <div className="bg-gradient-to-br from-opensea-50 to-opensea-100 rounded-2xl p-6 border border-opensea-200 max-w-md mx-auto">
+              <h4 className="font-bold text-opensea-800 mb-3">Upcoming Features:</h4>
+              <ul className="text-left space-y-2 text-opensea-600">
+                <li className="flex items-center space-x-2">
+                  <div className="w-2 h-2 bg-nft-primary rounded-full"></div>
+                  <span>Upload NFT images for instant recognition</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <div className="w-2 h-2 bg-nft-primary rounded-full"></div>
+                  <span>AI-powered trait and rarity analysis</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <div className="w-2 h-2 bg-nft-primary rounded-full"></div>
+                  <span>Visual similarity matching</span>
+                </li>
+              </ul>
+            </div>
           </div>
         )}
 
@@ -327,24 +438,10 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
                   />
                 ) : (
                   <div className="w-full h-48 bg-opensea-200 rounded-xl flex items-center justify-center">
-                    <Image className="h-12 w-12 text-opensea-400" />
+                    <Search className="h-12 w-12 text-opensea-400" />
                   </div>
                 )}
               </div>
-              
-              {analysisResult.traits && analysisResult.traits.length > 0 && (
-                <div>
-                  <p className="font-semibold text-opensea-700 mb-2">Traits</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {analysisResult.traits.slice(0, 4).map((trait: any, index: number) => (
-                      <div key={index} className="bg-opensea-100 rounded-lg p-2">
-                        <p className="text-xs font-semibold text-opensea-600">{trait.trait_type}</p>
-                        <p className="text-sm font-bold text-opensea-800">{trait.value}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
               
               <div className="space-y-4">
                 <div>
@@ -380,10 +477,17 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
                   </div>
                 </div>
                 
-                {analysisResult.description && (
+                {analysisResult.traits && analysisResult.traits.length > 0 && (
                   <div>
-                    <p className="font-semibold text-opensea-700 mb-2">Description</p>
-                    <p className="text-opensea-600 text-sm line-clamp-3">{analysisResult.description}</p>
+                    <p className="font-semibold text-opensea-700 mb-2">Traits</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {analysisResult.traits.slice(0, 4).map((trait: any, index: number) => (
+                        <div key={index} className="bg-opensea-100 rounded-lg p-2">
+                          <p className="text-xs font-semibold text-opensea-600">{trait.trait_type}</p>
+                          <p className="text-sm font-bold text-opensea-800">{trait.value}</p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -396,15 +500,10 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
           <div className="mt-8 bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl p-8 border border-blue-200 text-center">
             <div className="flex items-center justify-center space-x-3 mb-4">
               <Loader2 className="h-8 w-8 text-blue-600 animate-spin" />
-              <h4 className="text-lg font-bold text-blue-800">
-                {activeTab === 'upload' ? 'Analyzing NFT Image...' : 'Fetching NFT Data...'}
-              </h4>
+              <h4 className="text-lg font-bold text-blue-800">Fetching NFT Data...</h4>
             </div>
             <p className="text-blue-600">
-              {activeTab === 'upload' 
-                ? 'Using AI to identify and analyze your NFT' 
-                : 'Connecting to OpenSea API to get the latest information'
-              }
+              Connecting to OpenSea API to get the latest information and market data
             </p>
           </div>
         )}

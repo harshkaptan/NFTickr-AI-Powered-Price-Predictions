@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, Activity, DollarSign, Eye, Clock, Zap } from 'lucide-react';
+import LiveDataService from '../services/liveDataService';
 
 interface LivePriceData {
   currentPrice: number;
@@ -29,8 +30,27 @@ const LivePriceDashboard: React.FC<LivePriceDashboardProps> = ({ nftData }) => {
   });
 
   const [isLive, setIsLive] = useState(true);
+  const [liveDataService] = useState(() => new LiveDataService());
 
   useEffect(() => {
+    // Subscribe to live data updates
+    const unsubscribe = liveDataService.subscribeToNFT(
+      '0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d',
+      '1234',
+      (update) => {
+        if (isLive) {
+          setLiveData(prev => ({
+            currentPrice: update.price,
+            change24h: update.price - prev.currentPrice,
+            changePercent24h: ((update.price - prev.currentPrice) / prev.currentPrice) * 100,
+            volume24h: update.volume24h,
+            marketCap: update.price * 55000,
+            lastUpdated: new Date(update.timestamp).toISOString()
+          }));
+        }
+      }
+    );
+
     const interval = setInterval(() => {
       if (isLive) {
         setLiveData(prev => {
@@ -51,8 +71,11 @@ const LivePriceDashboard: React.FC<LivePriceDashboardProps> = ({ nftData }) => {
       }
     }, 3000); // Update every 3 seconds
 
-    return () => clearInterval(interval);
-  }, [isLive]);
+    return () => {
+      clearInterval(interval);
+      unsubscribe();
+    };
+  }, [isLive, liveDataService]);
 
   const formatPrice = (price: number) => price.toFixed(3);
   const formatChange = (change: number) => (change >= 0 ? '+' : '') + change.toFixed(3);

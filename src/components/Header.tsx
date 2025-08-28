@@ -12,9 +12,9 @@ const Header: React.FC = () => {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-opensea-900 font-inter bg-gradient-to-r from-nft-primary to-nft-accent bg-clip-text text-transparent">
-                NFTickr
+                NFT Analytics Dashboard
               </h1>
-              <p className="text-opensea-500 text-sm font-medium">AI-Powered Price Predictions</p>
+              <p className="text-opensea-500 text-sm font-medium">Advanced NFT Market Analysis</p>
             </div>
           </div>
           

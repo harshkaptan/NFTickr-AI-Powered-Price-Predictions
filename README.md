@@ -1,22 +1,24 @@
-# NFT Price Oracle - AI-Powered NFT Price Prediction System
+# NFT Analytics Dashboard - Advanced NFT Market Analysis Platform
 
-A comprehensive NFT price prediction platform that uses AI agents to analyze NFT images and provide future price predictions. Features include OpenSea API integration, Google Gemini AI for predictions, and Telegram bot functionality.
+A comprehensive NFT analytics platform that provides advanced market analysis, price predictions, and real-time data visualization. Features include OpenSea API integration, machine learning models for price predictions, and live market data feeds.
 
 ## 🚀 Features
 
-- **AI-Powered Analysis**: Upload NFT images or search by name for instant analysis
+- **NFT URL Analysis**: Paste OpenSea URLs with auto-suggestions for popular collections
+- **Contract Address Lookup**: Direct contract address and token ID input with examples
 - **Price Predictions**: Get future price predictions with confidence scores
-- **Telegram Bot**: Interact with the system through a Telegram bot
+- **Live Data Feeds**: Real-time price updates and market data
 - **Real-time Data**: Integration with OpenSea API for current market data
 - **Beautiful UI**: Modern, responsive design with smooth animations
-- **Multiple Analysis Methods**: Support for both image uploads and text searches
+- **Multiple Analysis Methods**: Support for URL analysis and contract address lookup
+- **Advanced Charts**: Interactive charts with multiple ML model comparisons
 
 ## 🛠️ Technology Stack
 
 - **Frontend**: React 18, TypeScript, Tailwind CSS
-- **AI/ML**: Google Gemini API for image analysis and price predictions
+- **AI/ML**: Multiple ML models (XGBoost, LSTM, Random Forest, ARIMA) for price predictions
 - **Blockchain Data**: OpenSea API for NFT market data
-- **Bot Framework**: Telegram Bot API
+- **Live Data**: WebSocket connections for real-time updates
 - **Icons**: Lucide React
 - **Build Tool**: Vite
 
@@ -25,8 +27,7 @@ A comprehensive NFT price prediction platform that uses AI agents to analyze NFT
 Before running this application, you'll need to obtain API keys from:
 
 1. **OpenSea API**: [Request API Key](https://docs.opensea.io/reference/request-an-api-key)
-2. **Google Gemini API**: [Get API Key](https://ai.google.dev/)
-3. **Telegram Bot**: Create a bot using [@BotFather](https://t.me/BotFather)
+2. **Google Gemini API**: [Get API Key](https://ai.google.dev/) (Optional for enhanced predictions)
 
 ## 🔧 Installation & Setup
 
@@ -46,8 +47,6 @@ Before running this application, you'll need to obtain API keys from:
    ```
    REACT_APP_OPENSEA_API_KEY=your_opensea_api_key
    REACT_APP_GEMINI_API_KEY=your_gemini_api_key
-   REACT_APP_TELEGRAM_BOT_TOKEN=your_bot_token
-   REACT_APP_TELEGRAM_WEBHOOK_URL=your_webhook_url
    ```
 
 3. **Run Development Server**:
@@ -55,24 +54,13 @@ Before running this application, you'll need to obtain API keys from:
    npm run dev
    ```
 
-## 🤖 Telegram Bot Setup
-
-1. **Create Bot**: Message [@BotFather](https://t.me/BotFather) on Telegram
-2. **Get Token**: Save the bot token from BotFather
-3. **Set Commands**: Configure these commands in BotFather:
-   ```
-   start - Start the bot
-   help - Show help information
-   ```
-4. **Webhook Setup**: Deploy your application and set the webhook URL
-
 ## 📊 How It Works
 
 ### 1. NFT Analysis Process
-- **Image Upload**: Users can upload NFT images for AI analysis
-- **Text Search**: Search by NFT name or collection
+- **URL Input**: Users can paste OpenSea URLs with auto-suggestions
+- **Contract Lookup**: Direct contract address and token ID input
 - **Data Retrieval**: System fetches current market data from OpenSea
-- **AI Processing**: Gemini AI analyzes trends and generates predictions
+- **ML Processing**: Multiple ML models analyze trends and generate predictions
 
 ### 2. Price Prediction Algorithm
 - **Historical Analysis**: Examines past price movements
@@ -80,27 +68,26 @@ Before running this application, you'll need to obtain API keys from:
 - **Market Sentiment**: Factors in collection performance
 - **Confidence Scoring**: Provides confidence levels for predictions
 
-### 3. Telegram Bot Features
-- **Image Analysis**: Send NFT images for instant analysis
-- **Text Commands**: Search by typing NFT names
-- **Real-time Updates**: Get live price predictions
-- **User-friendly Interface**: Simple command-based interaction
+### 3. Live Data Features
+- **Real-time Updates**: WebSocket connections for live price feeds
+- **Market Monitoring**: Continuous monitoring of collection performance
+- **Interactive Charts**: Real-time chart updates with live data
+- **Price Alerts**: Visual indicators for significant price movements
 
 ## 🎯 Usage Examples
 
 ### Web Interface
-1. Visit the application in your browser
-2. Upload an NFT image or search by name
+1. **URL Analysis**: Paste an OpenSea URL or select from popular examples
+2. **Contract Lookup**: Enter contract address and token ID or use provided examples
 3. View current price and future predictions
 4. Analyze different timeframes (1M, 3M, 6M, 1Y)
+5. Monitor live price updates and market data
 
-### Telegram Bot
-```
-/start - Initialize the bot
-Send an image - Analyze NFT from image
-Type "Bored Ape #1234" - Search by name
-Type "CryptoPunks" - Analyze collection
-```
+### Popular NFT Examples
+- **CryptoPunks**: 0xb47e3cd837dDF8e4c57F05d70Ab865de6e193BBB
+- **Bored Ape Yacht Club**: 0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D
+- **Azuki**: 0xED5AF388653567Af2F388E6224dC7C4b3241C544
+- **Mutant Ape Yacht Club**: 0x60e4d786628fea6478f785a6d7e704777c86a7c6
 
 ## 🔒 Security & Rate Limiting
 
@@ -115,20 +102,11 @@ Type "CryptoPunks" - Analyze collection
 ```
 REACT_APP_OPENSEA_API_KEY=your_production_opensea_key
 REACT_APP_GEMINI_API_KEY=your_production_gemini_key
-REACT_APP_TELEGRAM_BOT_TOKEN=your_production_bot_token
-REACT_APP_TELEGRAM_WEBHOOK_URL=https://yourdomain.com/webhook
 ```
 
 ### Build for Production
 ```bash
 npm run build
-```
-
-### Deploy Telegram Webhook
-After deployment, set your webhook:
-```bash
-curl -X POST "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
-  -d "url=https://yourdomain.com/webhook/telegram"
 ```
 
 ## 📈 API Integration Details
@@ -145,11 +123,11 @@ curl -X POST "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
 - **Market Analysis**: Analyze trends and patterns
 - **Confidence Scoring**: Provide reliability metrics
 
-### Telegram Bot API
-- **Message Handling**: Process text and image messages
-- **File Management**: Handle image uploads and downloads
-- **Webhook Management**: Real-time message processing
-- **User Management**: Track user interactions
+### Live Data Integration
+- **WebSocket Connections**: Real-time price and volume updates
+- **Polling Fallback**: Periodic API calls when WebSocket unavailable
+- **Data Caching**: Efficient data management and caching
+- **Error Recovery**: Automatic reconnection and error handling
 
 ## 🎨 UI/UX Features
 
@@ -172,7 +150,8 @@ curl -X POST "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
 - **Advanced ML Models**: Enhanced prediction algorithms
 - **Portfolio Tracking**: Track multiple NFT holdings
 - **Price Alerts**: Automated notifications
-- **Social Features**: Community predictions and insights
+- **Social Features**: Community predictions and insights  
+- **Image Analysis**: AI-powered NFT image recognition (Coming Soon)
 
 ## 🤝 Contributing
 
@@ -191,12 +170,12 @@ This project is licensed under the MIT License.
 For support and questions:
 - Check the documentation
 - Review API documentation for OpenSea and Gemini
-- Test with the provided mock data
+- Test with the provided examples and mock data
 - Verify all API keys are correctly configured
 
 ## 🎉 Acknowledgments
 
 - OpenSea for providing NFT market data
-- Google Gemini for AI capabilities
-- Telegram for bot infrastructure
+- Machine Learning libraries for prediction models
+- WebSocket technology for real-time data
 - React and Tailwind CSS communities
