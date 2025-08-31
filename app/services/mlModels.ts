@@ -1,6 +1,5 @@
 import * as tf from '@tensorflow/tfjs';
-import { Matrix } from 'ml-matrix';
-import { linearRegression, polynomialRegression } from 'simple-statistics';
+import { linearRegression } from 'simple-statistics';
 
 interface PriceData {
   date: string;
@@ -30,15 +29,11 @@ export class MLPredictionEngine {
   // XGBoost-inspired Gradient Boosting implementation
   async xgBoostPredict(periods: number = 5): Promise<MLPrediction> {
     try {
-      const features = this.prepareFeatures();
       const targets = this.historicalData.map(d => d.price);
-      
-      // Simple gradient boosting simulation
       const predictions = [];
       const basePrice = targets[targets.length - 1];
       
       for (let i = 1; i <= periods; i++) {
-        // Simulate XGBoost prediction with trend analysis
         const trend = this.calculateTrend(targets.slice(-10));
         const seasonality = this.calculateSeasonality(i);
         const volatility = this.calculateVolatility(targets);
@@ -78,7 +73,6 @@ export class MLPredictionEngine {
         return this.getFallbackPrediction('LSTM', periods);
       }
 
-      // Create a simple LSTM-like model
       const model = tf.sequential({
         layers: [
           tf.layers.dense({ inputShape: [sequenceLength], units: 50, activation: 'relu' }),
@@ -94,11 +88,9 @@ export class MLPredictionEngine {
         metrics: ['mae']
       });
 
-      // Prepare training data
       const xs = tf.tensor2d([features.slice(-sequenceLength)]);
       const ys = tf.tensor2d([[this.historicalData[this.historicalData.length - 1].price]]);
 
-      // Quick training simulation
       await model.fit(xs, ys, { epochs: 10, verbose: 0 });
 
       const predictions = [];
@@ -118,7 +110,6 @@ export class MLPredictionEngine {
           confidence: Math.max(0.65, 0.9 - i * 0.04)
         });
 
-        // Update sequence for next prediction
         lastSequence = [...lastSequence.slice(1), predictionValue[0]];
         
         prediction.dispose();
@@ -147,23 +138,18 @@ export class MLPredictionEngine {
   // Random Forest implementation
   async randomForestPredict(periods: number = 5): Promise<MLPrediction> {
     try {
-      const features = this.prepareFeatures();
       const targets = this.historicalData.map(d => d.price);
-      
-      // Simulate Random Forest with multiple decision trees
       const numTrees = 10;
       const predictions = [];
       
       for (let i = 1; i <= periods; i++) {
         const treePredictions = [];
         
-        // Simulate multiple decision trees
         for (let tree = 0; tree < numTrees; tree++) {
           const sampleSize = Math.floor(targets.length * 0.8);
           const sampleIndices = this.randomSample(targets.length, sampleSize);
           const sampleTargets = sampleIndices.map(idx => targets[idx]);
           
-          // Simple tree prediction based on recent trends
           const recentTrend = this.calculateTrend(sampleTargets.slice(-5));
           const basePrice = sampleTargets[sampleTargets.length - 1];
           const treePredict = basePrice * (1 + recentTrend * i + (Math.random() - 0.5) * 0.1);
@@ -171,7 +157,6 @@ export class MLPredictionEngine {
           treePredictions.push(treePredict);
         }
         
-        // Average predictions from all trees
         const avgPrediction = treePredictions.reduce((sum, pred) => sum + pred, 0) / numTrees;
         const confidence = Math.max(0.7, 0.92 - i * 0.03);
         
@@ -201,8 +186,6 @@ export class MLPredictionEngine {
   async arimaPredict(periods: number = 5): Promise<MLPrediction> {
     try {
       const prices = this.historicalData.map(d => d.price);
-      
-      // Simple ARIMA(1,1,1) implementation
       const differenced = this.difference(prices);
       const arCoeff = this.calculateARCoefficient(differenced);
       const maCoeff = this.calculateMACoefficient(differenced);
@@ -212,7 +195,6 @@ export class MLPredictionEngine {
       let lastError = 0;
       
       for (let i = 1; i <= periods; i++) {
-        // ARIMA prediction formula: AR(1) + MA(1) components
         const arComponent = arCoeff * (lastPrice - prices[prices.length - 2]);
         const maComponent = maCoeff * lastError;
         const prediction = lastPrice + arComponent + maComponent;
@@ -227,7 +209,7 @@ export class MLPredictionEngine {
         });
         
         lastPrice = prediction;
-        lastError = (Math.random() - 0.5) * lastPrice * 0.05; // Simulated error
+        lastError = (Math.random() - 0.5) * lastPrice * 0.05;
       }
       
       return {
@@ -255,7 +237,7 @@ export class MLPredictionEngine {
       const predictions = [];
       
       for (let i = 0; i < periods; i++) {
-        const weights = [0.3, 0.25, 0.25, 0.2]; // Model weights
+        const weights = [0.3, 0.25, 0.25, 0.2];
         const modelPredictions = [
           xgboost.predictions[i].price,
           lstm.predictions[i].price,
@@ -294,17 +276,6 @@ export class MLPredictionEngine {
   }
 
   // Helper methods
-  private prepareFeatures(): number[][] {
-    return this.historicalData.map((data, index) => [
-      data.price,
-      data.volume || 0,
-      data.marketCap || 0,
-      index, // time index
-      this.calculateMovingAverage(index, 5),
-      this.calculateMovingAverage(index, 10)
-    ]);
-  }
-
   private prepareSequenceData(sequenceLength: number): number[] {
     return this.historicalData.map(d => d.price);
   }
@@ -313,11 +284,11 @@ export class MLPredictionEngine {
     if (prices.length < 2) return 0;
     const x = prices.map((_, i) => i);
     const regression = linearRegression(x.map((xi, i) => [xi, prices[i]]));
-    return regression.m / prices[prices.length - 1]; // Normalized slope
+    return regression.m / prices[prices.length - 1];
   }
 
   private calculateSeasonality(period: number): number {
-    return Math.sin(2 * Math.PI * period / 12) * 0.02; // 2% seasonal variation
+    return Math.sin(2 * Math.PI * period / 12) * 0.02;
   }
 
   private calculateVolatility(prices: number[]): number {
@@ -330,12 +301,6 @@ export class MLPredictionEngine {
     return Math.sqrt(variance);
   }
 
-  private calculateMovingAverage(index: number, window: number): number {
-    const start = Math.max(0, index - window + 1);
-    const slice = this.historicalData.slice(start, index + 1);
-    return slice.reduce((sum, data) => sum + data.price, 0) / slice.length;
-  }
-
   private difference(series: number[]): number[] {
     return series.slice(1).map((value, i) => value - series[i]);
   }
@@ -345,12 +310,11 @@ export class MLPredictionEngine {
     const x = series.slice(0, -1);
     const y = series.slice(1);
     const regression = linearRegression(x.map((xi, i) => [xi, y[i]]));
-    return Math.max(-0.9, Math.min(0.9, regression.m)); // Constrain for stability
+    return Math.max(-0.9, Math.min(0.9, regression.m));
   }
 
   private calculateMACoefficient(series: number[]): number {
-    // Simplified MA coefficient calculation
-    return 0.3; // Fixed coefficient for simplicity
+    return 0.3;
   }
 
   private randomSample(populationSize: number, sampleSize: number): number[] {
@@ -407,15 +371,15 @@ export function generateMockHistoricalData(months: number = 12, basePrice: numbe
     const date = new Date();
     date.setMonth(date.getMonth() - i);
     
-    const trend = -0.02 + Math.random() * 0.04; // Random trend
-    const seasonality = Math.sin(2 * Math.PI * i / 12) * 0.1; // Seasonal component
-    const noise = (Math.random() - 0.5) * 0.2; // Random noise
+    const trend = -0.02 + Math.random() * 0.04;
+    const seasonality = Math.sin(2 * Math.PI * i / 12) * 0.1;
+    const noise = (Math.random() - 0.5) * 0.2;
     
     const price = basePrice * (1 + trend * i + seasonality + noise);
     
     data.push({
       date: date.toISOString().split('T')[0],
-      price: Math.max(price, basePrice * 0.2), // Minimum 20% of base price
+      price: Math.max(price, basePrice * 0.2),
       volume: Math.random() * 1000 + 100,
       marketCap: price * (Math.random() * 10000 + 5000)
     });

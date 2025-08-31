@@ -126,47 +126,8 @@ const Charts: React.FC<ChartsProps> = ({ historicalData, predictions, modelCompa
         </ResponsiveContainer>
       </div>
 
-      {/* Model Comparison Chart */}
+      {/* Model Comparison and Accuracy Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="bg-white rounded-3xl neu-shadow p-8">
-          <h3 className="text-xl font-bold text-opensea-900 mb-6">Model Predictions Comparison</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis 
-                dataKey="date"
-                stroke="#64748b"
-                tick={{ fontSize: 10 }}
-              />
-              <YAxis 
-                stroke="#64748b"
-                tick={{ fontSize: 10 }}
-                tickFormatter={(value) => `${value.toFixed(0)} ETH`}
-              />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: 'white', 
-                  border: '1px solid #e2e8f0', 
-                  borderRadius: '8px' 
-                }}
-              />
-              <Legend />
-              {modelComparison.map((model, index) => (
-                <Line
-                  key={model.model}
-                  type="monotone"
-                  dataKey="price"
-                  data={model.predictions}
-                  stroke={modelColors[model.model as keyof typeof modelColors] || '#64748b'}
-                  strokeWidth={2}
-                  dot={{ r: 3 }}
-                  name={model.model}
-                />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-
         <div className="bg-white rounded-3xl neu-shadow p-8">
           <h3 className="text-xl font-bold text-opensea-900 mb-6">Model Accuracy Comparison</h3>
           <ResponsiveContainer width="100%" height={300}>
@@ -201,10 +162,7 @@ const Charts: React.FC<ChartsProps> = ({ historicalData, predictions, modelCompa
             </BarChart>
           </ResponsiveContainer>
         </div>
-      </div>
 
-      {/* Confidence and Volume Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="bg-white rounded-3xl neu-shadow p-8">
           <h3 className="text-xl font-bold text-opensea-900 mb-6">Prediction Confidence</h3>
           <ResponsiveContainer width="100%" height={300}>
@@ -239,40 +197,6 @@ const Charts: React.FC<ChartsProps> = ({ historicalData, predictions, modelCompa
             </AreaChart>
           </ResponsiveContainer>
         </div>
-
-        {volumeData.length > 0 && (
-          <div className="bg-white rounded-3xl neu-shadow p-8">
-            <h3 className="text-xl font-bold text-opensea-900 mb-6">Trading Volume</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={volumeData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis 
-                  dataKey="date" 
-                  stroke="#64748b"
-                  tick={{ fontSize: 10 }}
-                  tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short' })}
-                />
-                <YAxis 
-                  stroke="#64748b"
-                  tick={{ fontSize: 10 }}
-                />
-                <Tooltip 
-                  formatter={(value: any) => [parseFloat(value).toFixed(0), 'Volume']}
-                  contentStyle={{ 
-                    backgroundColor: 'white', 
-                    border: '1px solid #e2e8f0', 
-                    borderRadius: '8px' 
-                  }}
-                />
-                <Bar 
-                  dataKey="volume" 
-                  fill="#06b6d4"
-                  radius={[2, 2, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
       </div>
 
       {/* Advanced Analytics */}

@@ -1,9 +1,9 @@
+'use client';
+
 import React, { useState } from 'react';
 import { Link, Search, ExternalLink, Loader2, CheckCircle, AlertCircle, Copy, ChevronDown } from 'lucide-react';
-import OpenSeaAPI from '../services/openSeaAPI';
-import { API_CONFIG, POPULAR_COLLECTIONS } from '../config/api';
 
-interface NFTImageAnalyzerProps {
+interface NFTAnalyzerProps {
   onNFTDetected: (nftInfo: {
     name: string;
     collection: string;
@@ -16,18 +16,16 @@ interface NFTImageAnalyzerProps {
   }) => void;
 }
 
-const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) => {
+const NFTAnalyzer: React.FC<NFTAnalyzerProps> = ({ onNFTDetected }) => {
   const [nftUrl, setNftUrl] = useState('');
   const [contractAddress, setContractAddress] = useState('');
   const [tokenId, setTokenId] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'url' | 'address' | 'coming-soon'>('url');
+  const [activeTab, setActiveTab] = useState<'url' | 'address'>('url');
   const [showUrlSuggestions, setShowUrlSuggestions] = useState(false);
   const [showContractSuggestions, setShowContractSuggestions] = useState(false);
-
-  const openSeaAPI = new OpenSeaAPI(API_CONFIG.openSea.apiKey);
 
   // Popular NFT URL examples
   const popularUrls = [
@@ -77,6 +75,35 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
     }
   ];
 
+  const parseOpenSeaURL = (url: string): { contractAddress: string; tokenId: string } => {
+    const cleanUrl = url.trim();
+    
+    const patterns = [
+      /opensea\.io\/assets\/ethereum\/0x([a-fA-F0-9]{40})\/(\d+)/,
+      /opensea\.io\/assets\/0x([a-fA-F0-9]{40})\/(\d+)/,
+      /opensea\.io\/assets\/([^\/]+)\/0x([a-fA-F0-9]{40})\/(\d+)/
+    ];
+
+    for (const pattern of patterns) {
+      const match = cleanUrl.match(pattern);
+      if (match) {
+        if (match.length === 3) {
+          return {
+            contractAddress: `0x${match[1]}`,
+            tokenId: match[2]
+          };
+        } else if (match.length === 4) {
+          return {
+            contractAddress: `0x${match[2]}`,
+            tokenId: match[3]
+          };
+        }
+      }
+    }
+
+    throw new Error('Invalid OpenSea URL format. Please provide a valid OpenSea NFT URL.');
+  };
+
   const analyzeFromUrl = async (urlToAnalyze?: string) => {
     const targetUrl = urlToAnalyze || nftUrl;
     if (!targetUrl.trim()) {
@@ -91,15 +118,33 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
 
     try {
       // Parse OpenSea URL to extract contract and token ID
-      const { contractAddress, tokenId } = await openSeaAPI.parseOpenSeaURL(targetUrl);
+      const { contractAddress, tokenId } = parseOpenSeaURL(targetUrl);
       
-      // Fetch NFT data from OpenSea
-      const nftData = await openSeaAPI.getNFTByContractAndToken(contractAddress, tokenId);
-      const formattedData = openSeaAPI.formatNFTData(nftData);
+      // Fetch NFT data through our API route
+      const response = await fetch('/api/opensea/nft', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ contractAddress, tokenId }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fetch NFT data');
+      }
+
+      const nftData = await response.json();
       
       const result = {
-        ...formattedData,
-        traits: formattedData.traits || []
+        name: nftData.name,
+        collection: nftData.collection,
+        contractAddress: nftData.contractAddress,
+        tokenId: nftData.tokenId,
+        image: nftData.image,
+        traits: nftData.traits || [],
+        opensea_url: nftData.opensea_url,
+        floor_price: nftData.floor_price
       };
 
       setAnalysisResult(result);
@@ -127,13 +172,34 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
     setShowContractSuggestions(false);
 
     try {
-      // Fetch NFT data from OpenSea
-      const nftData = await openSeaAPI.getNFTByContractAndToken(targetAddress, targetToken);
-      const formattedData = openSeaAPI.formatNFTData(nftData);
+      // Fetch NFT data through our API route
+      const response = await fetch('/api/opensea/nft', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          contractAddress: targetAddress, 
+          tokenId: targetToken 
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fetch NFT data');
+      }
+
+      const nftData = await response.json();
       
       const result = {
-        ...formattedData,
-        traits: formattedData.traits || []
+        name: nftData.name,
+        collection: nftData.collection,
+        contractAddress: nftData.contractAddress,
+        tokenId: nftData.tokenId,
+        image: nftData.image,
+        traits: nftData.traits || [],
+        opensea_url: nftData.opensea_url,
+        floor_price: nftData.floor_price
       };
 
       setAnalysisResult(result);
@@ -169,8 +235,7 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
 
   const tabs = [
     { id: 'url', label: 'NFT URL', icon: Link },
-    { id: 'address', label: 'Contract Address', icon: Search },
-    { id: 'coming-soon', label: 'Image Analysis', icon: Search }
+    { id: 'address', label: 'Contract Address', icon: Search }
   ];
 
   return (
@@ -384,38 +449,6 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
           </div>
         )}
 
-        {/* Coming Soon Tab */}
-        {activeTab === 'coming-soon' && (
-          <div className="text-center py-16">
-            <div className="float-animation mb-8">
-              <div className="mx-auto h-20 w-20 bg-gradient-to-br from-nft-primary to-nft-accent rounded-2xl flex items-center justify-center">
-                <Search className="h-10 w-10 text-white" />
-              </div>
-            </div>
-            <h3 className="text-2xl font-bold text-opensea-800 mb-4">Image Analysis Coming Soon</h3>
-            <p className="text-opensea-600 text-lg mb-8 max-w-md mx-auto">
-              AI-powered NFT image recognition and analysis features are currently in development.
-            </p>
-            <div className="bg-gradient-to-br from-opensea-50 to-opensea-100 rounded-2xl p-6 border border-opensea-200 max-w-md mx-auto">
-              <h4 className="font-bold text-opensea-800 mb-3">Upcoming Features:</h4>
-              <ul className="text-left space-y-2 text-opensea-600">
-                <li className="flex items-center space-x-2">
-                  <div className="w-2 h-2 bg-nft-primary rounded-full"></div>
-                  <span>Upload NFT images for instant recognition</span>
-                </li>
-                <li className="flex items-center space-x-2">
-                  <div className="w-2 h-2 bg-nft-primary rounded-full"></div>
-                  <span>AI-powered trait and rarity analysis</span>
-                </li>
-                <li className="flex items-center space-x-2">
-                  <div className="w-2 h-2 bg-nft-primary rounded-full"></div>
-                  <span>Visual similarity matching</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        )}
-
         {/* Analysis Result */}
         {analysisResult && (
           <div className="mt-8 bg-gradient-to-br from-green-50 to-green-100 rounded-2xl p-6 border border-green-200">
@@ -433,7 +466,7 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
                     className="w-full h-48 object-cover rounded-xl"
                     onError={(e) => {
                       const target = e.target as HTMLImageElement;
-                      target.src = 'https://via.placeholder.com/400x400?text=NFT+Image+Not+Available';
+                      target.src = 'https://images.pexels.com/photos/8566473/pexels-photo-8566473.jpeg?auto=compress&cs=tinysrgb&w=400';
                     }}
                   />
                 ) : (
@@ -512,4 +545,4 @@ const NFTImageAnalyzer: React.FC<NFTImageAnalyzerProps> = ({ onNFTDetected }) =>
   );
 };
 
-export default NFTImageAnalyzer;
+export default NFTAnalyzer;

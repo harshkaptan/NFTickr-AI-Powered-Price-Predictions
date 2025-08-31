@@ -1,11 +1,13 @@
+'use client';
+
 import React, { useState } from 'react';
 import Header from './components/Header';
-import NFTImageAnalyzer from './components/NFTImageAnalyzer';
+import NFTAnalyzer from './components/NFTAnalyzer';
 import PricePrediction from './components/PricePrediction';
 import LivePriceDashboard from './components/LivePriceDashboard';
 import Charts from './components/Charts';
 import { MLPredictionEngine, generateMockHistoricalData } from './services/mlModels';
-import { BarChart3, Upload, Activity, TrendingUp } from 'lucide-react';
+import { BarChart3, Search, Activity, TrendingUp } from 'lucide-react';
 
 interface NFTData {
   name: string;
@@ -38,7 +40,7 @@ interface NFTData {
   }>;
 }
 
-function App() {
+export default function Home() {
   const [activeTab, setActiveTab] = useState<'analyze' | 'dashboard' | 'charts' | 'predictions'>('analyze');
   const [nftData, setNftData] = useState<NFTData | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -110,7 +112,7 @@ function App() {
   };
 
   const tabs = [
-    { id: 'analyze', label: 'Analyze NFT', icon: Upload },
+    { id: 'analyze', label: 'Analyze NFT', icon: Search },
     { id: 'dashboard', label: 'Live Dashboard', icon: Activity },
     { id: 'charts', label: 'Charts & Analytics', icon: TrendingUp },
     { id: 'predictions', label: 'Price Predictions', icon: BarChart3 }
@@ -144,7 +146,7 @@ function App() {
       <div className="pb-16">
         {activeTab === 'analyze' && (
           <div className="max-w-5xl mx-auto p-6">
-            <NFTImageAnalyzer onNFTDetected={handleNFTDetected} />
+            <NFTAnalyzer onNFTDetected={handleNFTDetected} />
           </div>
         )}
         
@@ -241,7 +243,7 @@ function App() {
                 </li>
                 <li className="flex items-center space-x-2">
                   <div className="w-2 h-2 bg-nft-accent rounded-full"></div>
-                  <span>Image Recognition</span>
+                  <span>Real-time Analytics</span>
                 </li>
               </ul>
             </div>
@@ -267,5 +269,3 @@ function App() {
     </div>
   );
 }
-
-export default App;
