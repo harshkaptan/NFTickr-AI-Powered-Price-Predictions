@@ -1,7 +1,7 @@
 # NFT Analytics Dashboard - Advanced NFT Market Analysis Platform
 
 A comprehensive NFT analytics platform built with Next.js that provides advanced market analysis, price predictions, and real-time data visualization. Features include OpenSea API integration with proper CORS handling, machine learning models for price predictions, and live market data feeds.
-
+ # Project Preview - https://drive.google.com/file/d/1b4ORxA-oZwEerGcJLRfKRrvDDEdgUFvR/view?usp=sharing
 ## 🚀 Features
 
 - **NFT URL Analysis**: Paste OpenSea URLs with auto-suggestions for popular collections
